@@ -76,3 +76,12 @@ A temporary browser harness rendered the production panel and forwarded its brid
 ## Cross-process project refresh — version 0.3.2
 
 Fixed project lists that remained frozen after the server started. Listing now reloads saved project registrations; adding a folder first merges the latest saved list. A regression test starts two servers before either folder is registered, verifies Refresh exposes another server's registration, and verifies subsequent additions preserve both folders. All thirteen tests pass. Selecting a project in an empty new-chat view is not equivalent to having a saved chat ID; explicit folder selection is supported in that view.
+
+## Automatic skill use panel — version 0.4.0
+
+The desktop app's bundled Codex CLI installed the marketplace archive in a temporary Codex home. The app-server discovered the plugin tools and returned the same v8 HTML as the local build. The visual checks used a temporary browser host connected to the installed STDIO server with disposable skills. They did not exercise the native desktop shell or modify the regular plugin installation.
+
+- At 320, 384, 600 and 860 px in light and dark mode, the document fit the panel without horizontal scrolling. Long names and expanded paths wrapped. Duplicate names showed both paths without expansion.
+- Enter opened details, Tab reached the switch and Space changed the setting. Filtering and refreshing preserved expanded details. A verified save retained switch focus.
+- A second panel changed the same file. The stale panel restored the previous switch value, showed the conflict beside the skill and picked up the new value on refresh.
+- Checked read-only and invalid policies, disabled and unknown enablement, scope and path filtering, project selection, empty results and recovery from an invalid folder. Cancelling cleared the folder error.

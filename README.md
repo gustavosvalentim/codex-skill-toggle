@@ -6,7 +6,7 @@ Manage automatic skill invocation from an embedded panel inside Codex. The TypeS
 
 ## Use it
 
-For routine use, open **Skill Toggle** from the desktop sidebar's app picker. Version 0.3.2 advertises a global sidebar entry as well as a conversation-panel entry. These entries open the UI directly through MCP, without sending a prompt or invoking a model. Once open, search, refresh, and toggle actions also call the local server directly.
+For routine use, open **Skill Toggle** from the desktop sidebar's app picker. Version 0.4.0 advertises a global sidebar entry as well as a conversation-panel entry. These entries open the UI directly through MCP, without sending a prompt or invoking a model. Once open, search, refresh, and toggle actions also call the local server directly.
 
 Refresh the app/plugin inventory after upgrading if the sidebar entry has not appeared. Exact placement depends on the desktop host. Native sidebar placement has not been checked through UI automation; the installed server's global entry metadata is verified.
 
@@ -14,12 +14,13 @@ The plugin does not bundle a launcher skill. You can still ask Codex to call `op
 
 Scope labels and the scope filter distinguish **Personal**, **Project**, and **System** skills. Skills inside `.system` folders are labeled System and remain read-only.
 
-Search for a skill and change its “Allow automatic invocation” switch:
+In **Automatic skill use**, search by name, description or path. Select a skill name to expand its full description, file path and any read-only details. Skills with duplicate names always show their paths. The **Auto** column shows each skill's invocation policy.
 
-- On: Codex may choose it automatically.
-- Off: it remains available through explicit invocation, such as `$skill-name`.
+- **On** lets Codex choose the skill automatically.
+- **Off** requires an explicit request, such as `$skill-name`.
+- A lock shows a read-only policy. **Invalid** means the policy needs repair before it can be edited.
 
-Changes are verified on disk before the panel reports success. Use a fresh Codex chat after changing a policy. Live refresh of an already-running desktop chat is not verified, and already-loaded instructions can remain in its context.
+Each switch saves immediately. The row shows **Saved on disk** after verification. If a save fails, the switch returns to its previous value and the row shows the error. Use a fresh Codex chat after changing a policy. Live refresh of an already-running desktop chat is not verified, and already-loaded instructions can remain in its context.
 
 The setting does not enable a skill disabled in Codex configuration. Bundled/system skills, unsafe symlink targets, and invalid policy files are read-only. The panel lists configured local folders rather than every plugin installed in the host.
 
@@ -62,14 +63,14 @@ codex plugin add codex-skill-toggle@skill-toggle-local
 
 Refresh or restart the desktop app if its plugin picker has not updated. This plugin does not install a launcher skill. If you previously registered the development MCP server, remove that registration to avoid duplicate servers.
 
-To install from a locally built archive, extract `release/codex-skill-toggle-marketplace-0.3.2.zip` into a folder, then run:
+To install from a locally built archive, extract `release/codex-skill-toggle-marketplace-0.4.0.zip` into a folder, then run:
 
 ```sh
 codex plugin marketplace add /absolute/path/to/extracted-folder
 codex plugin add codex-skill-toggle@skill-toggle-local
 ```
 
-The marketplace archive includes `.agents/plugins/marketplace.json` and a self-contained plugin directory. `release/codex-skill-toggle-0.3.2.zip` is the portable plugin-only archive; it does not include a marketplace catalog.
+The marketplace archive includes `.agents/plugins/marketplace.json` and a self-contained plugin directory. `release/codex-skill-toggle-0.4.0.zip` is the portable plugin-only archive; it does not include a marketplace catalog.
 
 Use one source for `skill-toggle-local` at a time. To move an existing local marketplace, remove its registration before adding the new location.
 
@@ -81,7 +82,9 @@ This repository distributes a local plugin; it is not listed in the public plugi
 
 Opened from a saved local conversation, the manager attempts to resolve that chat's working directory from host-provided MCP `threadId` metadata. It uses a local Codex app-server `thread/read` call with `includeTurns: false`; no model turn or chat messages are loaded. Automatic detection requires a repository ancestor or a `.agents/skills` folder. Ephemeral/internal app chats and unresolved or projectless chats default to Personal/System only.
 
-The global sidebar defaults to Personal/System. Use **Add project** to enter an absolute local folder path, then select a saved folder in the Project menu. The selected path appears below the controls. Folder choices are remembered in `$CODEX_HOME/skill-toggle/projects.json` (default `~/.codex/skill-toggle/projects.json`); the active selection stays local to each panel. The Project menu stays hidden until a project is available. Choose **No project** to exclude project skills, or the current-chat option to return to automatic detection. A refresh reloads saved folder registrations from disk, including additions from other running panels, and rechecks the chat directory after worktree changes. Merely selecting a project on Codex's empty new-chat screen does not supply a saved chat ID; use the explicit folder picker there.
+The global sidebar defaults to Personal/System. Open the folder menu above search to see saved paths or choose **Add project…** and enter an absolute local folder path. Adding a folder selects it in this panel. Choose **No project** to exclude project skills or **Current chat** to return to automatic detection when available.
+
+Folder choices are remembered in `$CODEX_HOME/skill-toggle/projects.json` (default `~/.codex/skill-toggle/projects.json`). The active selection stays local to each panel. **Refresh skills** reloads saved folders, including additions from other running panels, and rechecks the chat directory after worktree changes. On Codex's empty new-chat screen, use the folder menu because there is no saved chat ID yet.
 
 Automatic detection is a Codex desktop integration and can be unavailable for new/unsaved chats, remote chats, or other MCP hosts. The explicit folder picker remains available. The helper uses the macOS app's bundled CLI when present, then `codex` on PATH. Set `SKILL_TOGGLE_CODEX_BIN` to select an executable explicitly. A projectless chat is not assigned a project just because it has a generated working directory.
 
