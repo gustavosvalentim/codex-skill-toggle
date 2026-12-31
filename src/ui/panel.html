@@ -1,27 +1,245 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Skill Toggle</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Toggle</title>
 <style>
-:root { color-scheme: light dark; font: 14px/1.5 system-ui,sans-serif; --bg:#f7f7f7;--fg:#222222;--muted:#666666;--card:#fff;--border:#dddddd; }
-:root[data-theme="dark"] { --bg:#181818;--fg:#eeeeee;--muted:#a6a6a6;--card:#222222;--border:#3a3a3a; }
-@media(prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --bg:#181818;--fg:#eeeeee;--muted:#a6a6a6;--card:#222222;--border:#3a3a3a; } }
-* { box-sizing:border-box; } body { margin:0;padding:24px;background:var(--bg);color:var(--fg); } main { max-width:860px;margin:auto; }
-.filters { display:flex;gap:8px;flex-wrap:wrap; } input[type="search"] { flex:1;min-width:160px; } input[type="search"],input[type="text"],select,button { font:inherit;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg); }
-select { appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23909090' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center; }
-button { cursor:pointer; } button:disabled,input:disabled { opacity:.5;cursor:default; } :focus-visible { outline:3px solid #a3a3a3;outline-offset:3px; }
-#status { color:var(--muted);font-size:12px;min-height:36px;overflow-wrap:anywhere; } #status.error { color:#cc6557; }
-#project { width:220px;max-width:100%;text-overflow:ellipsis; }
-#project-context { font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:10px 0; } #project-form { margin-top:12px; } #project-form label { display:block;font-size:12px;margin-bottom:6px; } #project-path { flex:1;min-width:160px; }
-#count { color:var(--muted);font-size:12px;margin:12px 0; } .skill { display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:8px;margin:8px 0; }
-.skill-content { min-width:0;flex:1; } .title { display:flex;align-items:center;gap:10px;flex-wrap:wrap; } h2 { margin:0;font-size:14px; } .title span { color:var(--muted);font-size:11px; }
-.skill p { margin:3px 0;color:var(--muted); } .description { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px; } .path { display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted); } .note { font-size:11px; }
-input[role="switch"] { width:16px;height:16px;margin:0;accent-color:#909090;cursor:pointer;flex-shrink:0; } footer { margin:22px 0;color:var(--muted);font-size:12px; }
+:root {
+  color-scheme: light dark;
+  font: 13px/1.45 system-ui, sans-serif;
+  --surface: light-dark(#fff, #232323);
+  --text: light-dark(#202021, #f3f3f3);
+  --muted: light-dark(#626266, #b2b2b6);
+  --line: light-dark(#e7e7e8, #404040);
+  --fill: light-dark(#f4f4f5, #303030);
+  --off: light-dark(#858890, #74767d);
+  --warning: light-dark(#915106, #f6bd76);
+  --error: light-dark(#ae3026, #ffaea7);
+  --radius: 9px;
+  --gap: 9px;
+  --motion: 140ms ease;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0s; } }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p { margin: 0; }
+body { color: var(--text); background: var(--surface); overflow-wrap: anywhere; }
+main { max-width: 700px; margin: auto; padding: 22px 24px 16px; }
+h1 { font-size: 19px; letter-spacing: -.5px; font-weight: 600; }
+h2 { font-size: 14px; font-weight: 600; min-width: 0; }
+.lead { color: var(--muted); margin: 4px 0 12px; }
+svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button, input, select {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+button, select, input[role="switch"] { cursor: pointer; }
+button { border-radius: var(--radius); transition: background-color var(--motion); }
+button:disabled, input:disabled, .picker:has(:disabled) { opacity: .5; }
+:disabled, input[aria-disabled="true"] { cursor: wait; }
+:focus-visible, .picker:focus-within, .search:focus-within {
+  outline: 2px solid var(--muted);
+  outline-offset: 3px;
+}
+.bar, .tools, .heading, .skill, .title, .picker, .search, .locked, .notice, .actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--gap);
+}
+.bar, .heading, .skill { justify-content: space-between; }
+.picker { position: relative; min-height: 32px; gap: 6px; font-weight: 500; border-radius: 5px; }
+.picker span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+#refresh { display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: var(--muted); }
+#refresh:enabled:hover, .actions button:enabled:hover { background: var(--fill); }
+#project-form { margin: 8px 0 12px; }
+.actions { margin-top: 5px; }
+.actions button { padding: 8px; font-weight: 500; }
+.tools { margin: 9px 0 16px; }
+.search, #scope, #project-path {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.search, #project-path { flex: 1; }
+.search { color: var(--muted); background: var(--fill); border-color: transparent; }
+#search { width: 100%; color: var(--text); outline: none; appearance: none; }
+#search::placeholder { color: var(--muted); opacity: 1; }
+.scope { position: relative; flex: none; }
+#scope { appearance: none; padding-right: 32px; font-weight: 500; }
+.scope svg { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+:where(.heading, footer, #status, #project-error, .meta, .notice, .locked, .feedback) {
+  font-size: 12px;
+  color: var(--muted);
+}
+.heading { padding-bottom: 7px; border-bottom: 1px solid var(--line); font-weight: 500; }
+#status:not(:empty) { margin-bottom: 12px; }
+#project-error:not(:empty) { margin-top: 5px; }
+#empty { color: var(--muted); text-align: center; padding: 24px 0; }
+.skill { padding: 13px 0; border-bottom: 1px solid var(--line); gap: 14px; }
+.content { min-width: 0; flex: 1; }
+.title { flex-wrap: wrap; row-gap: 3px; }
+.feedback:empty { position: absolute; }
+.feedback.error { flex-basis: 100%; }
+.disclosure { display: flex; align-items: center; text-align: left; gap: 5px; border-radius: 4px; }
+.disclosure:hover { text-decoration: underline; }
+.disclosure svg { width: 13px; height: 13px; color: var(--muted); transition: transform var(--motion); }
+.disclosure[aria-expanded="true"] svg { transform: rotate(90deg); }
+.description { color: var(--muted); margin-top: 3px; }
+.skill:not(.expanded) .description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.path {
+  display: block;
+  margin-top: 7px;
+  padding: 6px 9px;
+  background: var(--fill);
+  border-radius: 6px;
+  font: 12px/1.5 ui-monospace, monospace;
+  user-select: text;
+}
+.skill:not(.expanded, .duplicate) .path, .skill:not(.expanded) .reason:not(.error) { display: none; }
+.notice, .locked { gap: 5px; font-weight: 500; }
+.notice, .feedback.error { margin-top: 5px; }
+.notice { color: var(--warning); }
+.notice svg, .locked svg { width: 14px; height: 14px; }
+.locked { padding-right: 4px; }
+.error { color: var(--error); }
+.toggle { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+input[role="switch"] {
+  appearance: none;
+  width: 36px;
+  height: 21px;
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--off);
+  transition: background-color var(--motion);
+}
+input[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--motion), background-color var(--motion);
+}
+input[role="switch"]:checked { background: var(--text); }
+input[role="switch"]:checked::before { transform: translateX(15px); background: var(--surface); }
+input[role="switch"][aria-disabled="true"] { opacity: .6; }
+footer { margin-top: 13px; }
+@media (max-width: 470px) {
+  main { padding: 16px 14px 12px; }
+  .skill, .tools, .actions { gap: 7px; }
+}
+@media (pointer: coarse) {
+  .picker, #refresh, .search, #scope, .disclosure, .actions > * { min-height: 44px; }
+  #refresh { width: 44px; }
+  #search, #project-path { font-size: 16px; }
+}
+@media (forced-colors: active) {
+  input[role="switch"] { appearance: auto; }
+  input[role="switch"]::before { display: none; }
+  .search { border-color: ButtonText; }
+}
 </style>
-</head><body><main>
-<div class="filters"><input id="search" type="search" aria-label="Search skills" placeholder="Search skills…"><select id="scope" aria-label="Skill scope"><option value="all">All scopes</option><option value="personal">Personal</option><option value="project">Project</option><option value="system">System</option></select><select id="project" aria-label="Project" hidden><option value="">No project</option></select><button id="add-project" type="button" disabled>Add project</button><button id="refresh" type="button" disabled>Refresh</button></div>
-<form id="project-form" hidden><label for="project-path">Project folder</label><div class="filters"><input id="project-path" type="text" placeholder="/absolute/path/to/project" required><button type="submit">Add</button><button id="cancel-project" type="button">Cancel</button></div></form>
-<p id="project-context"></p>
-<p id="status" role="status" aria-live="polite">Connecting to the desktop host…</p><p id="count"></p><section id="skills" aria-label="Skills"></section>
-<footer>Changes are saved on disk. Use a fresh Codex chat to pick them up. This switch does not enable a skill disabled in Codex configuration.</footer>
-</main><script type="module">/* APP_SCRIPT */</script></body></html>
+</head>
+<body>
+<main>
+  <h1>Automatic skill use</h1>
+  <p class="lead">Turn off automatic use to require an explicit request.</p>
+  <div class="bar">
+    <label class="picker">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a1.5 1.5 0 0 1 1.5-1.5H10l2.5 3H20A1.5 1.5 0 0 1 21.5 8v10.5A1.5 1.5 0 0 1 20 20H4.5A1.5 1.5 0 0 1 3 18.5V8Zm0 2h18"/></svg>
+      <span id="project-name">No project</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      <select id="project" aria-label="Project" disabled></select>
+    </label>
+    <button id="refresh" type="button" aria-label="Refresh skills" title="Refresh skills" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M4.5 9a8 8 0 0 1 14-2l1.5 3m-16 4 1.5 3a8 8 0 0 0 14-2"/></svg>
+    </button>
+  </div>
+  <form id="project-form" hidden>
+    <label for="project-path">Project folder</label>
+    <div class="actions">
+      <input id="project-path" type="text" placeholder="/absolute/path/to/project" aria-describedby="project-error" required>
+      <button type="submit">Add</button>
+      <button type="button" id="cancel-project">Cancel</button>
+    </div>
+    <p id="project-error" class="error" role="alert"></p>
+  </form>
+  <div class="tools">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+      <input id="search" type="search" aria-label="Search skills" placeholder="Search skills">
+    </label>
+    <label class="scope">
+      <select id="scope" aria-label="Skill scope">
+        <option value="all">All scopes</option>
+        <option value="personal">Personal</option>
+        <option value="project">Project</option>
+        <option value="system">System</option>
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </label>
+  </div>
+  <p id="status" role="status">Connecting to Codex…</p>
+  <div class="heading"><span id="count" aria-live="polite"></span><span>Auto</span></div>
+  <section id="skills" aria-label="Skills"></section>
+  <p id="empty" hidden></p>
+  <footer>Start a fresh Codex chat to pick up changes.</footer>
+</main>
+<template id="skill">
+  <article class="skill">
+    <div class="content">
+      <div class="title">
+        <h2>
+          <button class="disclosure" type="button" aria-expanded="false">
+            <span></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </h2>
+        <span class="meta"></span>
+        <span class="feedback" role="status"></span>
+      </div>
+      <p class="description"></p>
+      <code class="path"></code>
+      <p class="notice reason" hidden></p>
+      <p class="notice enablement" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v-.5"/></svg>
+        <span></span>
+      </p>
+    </div>
+    <label class="toggle"><input type="checkbox" role="switch"></label>
+    <span class="locked">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span></span>
+    </span>
+  </article>
+</template>
+<script type="module">/* APP_SCRIPT */</script>
+</body>
+</html>

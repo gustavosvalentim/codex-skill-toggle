@@ -18,14 +18,18 @@ test("STDIO server exposes an embedded resource and answers validated connection
   const launch = tools.find((tool) => tool.name === "open_skill_toggle");
   assert.ok(launch);
   assert.deepEqual(launch._meta["openai/ui"].entrypoints, [{ type: "global" }, { type: "thread" }]);
-  assert.equal(launch._meta.ui.resourceUri, "ui://skill-toggle/manager-v7.html");
+  assert.equal(launch._meta.ui.resourceUri, "ui://skill-toggle/manager-v8.html");
   assert.equal(launch.annotations.readOnlyHint, true);
   assert.deepEqual(tools.find((tool) => tool.name === "check_connection")._meta.ui.visibility, ["app"]);
 
   const resource = await client.readResource({ uri: launch._meta.ui.resourceUri });
   const html = resource.contents[0];
   assert.equal(html.mimeType, "text/html;profile=mcp-app");
+  assert.match(html.text, /<h1>Automatic skill use<\/h1>/);
   assert.match(html.text, /Search skills/);
+  assert.match(html.text, /<button[^>]+aria-label="Refresh skills"/);
+  assert.match(html.text, /<button[^>]+aria-expanded="false"/);
+  assert.match(html.text, /<input[^>]+role="switch"/);
   assert.doesNotMatch(html.text, /APP_SCRIPT/);
   assert.doesNotMatch(html.text, /<script[^>]+src=/);
   assert.deepEqual(html._meta.ui.csp.connectDomains, []);
